@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Close Service Appointment · Bench</title>
 <link rel="stylesheet" href="../../assets/bench-shell.css">
-<link rel="stylesheet" href="installer.css">
+<link rel="stylesheet" href="../installer.css">
 </head>
 <body>
 <button type="button" class="theme-toggle" id="theme-toggle">
@@ -19,8 +19,8 @@
         <p>Run Set Status on an open Salesforce service appointment.</p>
     </header>
     <section class="install-card" aria-labelledby="install-heading">
-        <h2 id="install-heading">Install in Chrome</h2>
-        <p>Drag the button to your bookmarks bar. Then open a service appointment and click the saved bookmark.</p>
+        <h2 id="install-heading">Install bookmarklet</h2>
+        <p>Drag the button to your favorites or bookmarks bar. Then open a service appointment and click the saved bookmark.</p>
         <a id="bookmark" class="action" draggable="true" title="Close Service Appointment"><i class="fa-solid fa-bookmark" aria-hidden="true"></i> Close Service Appointment</a>
         <details>
             <summary>Install by copying the bookmark URL</summary>
@@ -34,6 +34,7 @@
 </main>
 <script src="../../assets/bench-theme.js"></script>
 <script src="../../assets/sidebar.js"></script>
+<script src="../installer.js"></script>
 <script>
 async function completeAppointment(openOnly = false) {
   const page = location.pathname;
@@ -277,14 +278,7 @@ async function completeAppointment(openOnly = false) {
     alert((sa.length === 1 ? sa[0]+' — ' : '')+error.message+(submitted ? '\nLast submitted step: '+submitted+'.' : ''));
   } finally { delete window[key]; }
 }
-const bookmarkURL = 'javascript:' + encodeURIComponent('void (' + completeAppointment.toString() + ')()');
-document.getElementById('bookmark').href = bookmarkURL;
-const field = document.getElementById('url');
-field.value = bookmarkURL;
-document.getElementById('copy').onclick = async () => {
-  try { await navigator.clipboard.writeText(bookmarkURL); document.getElementById('copied').textContent = 'Copied'; }
-  catch { field.focus(); field.select(); document.getElementById('copied').textContent = 'Press Ctrl+C to copy.'; }
-};
+installBookmarklet(completeAppointment);
 </script>
 </body>
 </html>
