@@ -16,11 +16,11 @@
     <header>
         <a class="back" href="../../home.html#bookmarklets">&larr; Bookmarklets</a>
         <h1 class="bench-title icon-title"><i class="fa-solid fa-bookmark" aria-hidden="true"></i>Close Salesforce Tabs</h1>
-        <p>Close open workspace tabs and subtabs in the Salesforce Lightning console.</p>
+        <p>Close all Salesforce tabs and subtabs inside of Lightning</p>
     </header>
     <section class="install-card" aria-labelledby="install-heading">
         <h2 id="install-heading">Install bookmarklet</h2>
-        <p>Drag the button to your favorites or bookmarks bar. Then open the Salesforce console and click the saved bookmark.</p>
+        <p>Drag the button to your favorites or bookmarks bar. Then click the saved bookmark on your Salesforce Lightning page.</p>
         <a id="bookmark" class="action" draggable="true" title="Close Salesforce Tabs"><i class="fa-solid fa-bookmark" aria-hidden="true"></i> Close Salesforce Tabs</a>
         <details>
             <summary>Install by copying the bookmark URL</summary>
@@ -46,7 +46,7 @@ async function closeSalesforceTabs() {
     setTimeout(() => notice.remove(), 4000);
   }
   if (!location.hostname.endsWith('.lightning.force.com')) {
-    notify('Open the Salesforce Lightning console to close workspace tabs.', '#7B0000');
+    notify('Open a Salesforce Lightning page to close workspace tabs.', '#7B0000');
     return;
   }
 
