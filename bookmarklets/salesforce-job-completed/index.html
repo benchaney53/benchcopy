@@ -1,23 +1,39 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Salesforce · Job Completed bookmarklet</title>
-<style>
-  body{font:17px/1.55 system-ui,sans-serif;color:#182638;background:#f5f7fa;max-width:39rem;margin:10vh auto;padding:0 1.5rem}
-  h1{font-size:2rem;line-height:1.2} a,button{display:inline-block;padding:.65rem 1rem;border-radius:.4rem;font:inherit}
-  a{color:white;background:#145b88;text-decoration:none;font-weight:600} button{color:#173752;background:white;border:1px solid #9fadb9;cursor:pointer}
-  textarea{display:block;width:100%;height:4rem;box-sizing:border-box}
-</style>
-<a href="../../home.html#bookmarklets" style="background:transparent;color:#145b88;padding:0">&larr; Bookmarklets</a>
-<h1>Complete a service appointment</h1>
-<p>Drag <strong>Job Completed</strong> to your Chrome bookmarks bar. Open a Salesforce service appointment and click the bookmark to run Set Status on that appointment.</p>
-<a id="bookmark" draggable="true">Job Completed</a>
-<details><summary>Install by copying the bookmark URL</summary>
-<p>Create a bookmark named <strong>Job Completed</strong> and paste the following into its URL field.</p>
-<textarea id="url" readonly aria-label="Bookmark URL"></textarea>
-<button id="copy">Copy bookmark URL</button> <span id="copied" role="status"></span></details>
-<p>If Salesforce requires Work Performed first, the bookmark checks “Performed on behalf of technician”, clears “External contractors only”, and selects “According to Task Description”. It verifies all three before clicking Next.</p>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Salesforce Job Completed · Bench</title>
+<link rel="stylesheet" href="../../assets/bench-shell.css">
+<link rel="stylesheet" href="installer.css">
+</head>
+<body>
+<button type="button" class="theme-toggle" id="theme-toggle">
+    <i class="fa-solid fa-sun theme-toggle-icon" id="theme-icon" aria-hidden="true"></i>
+    <span class="theme-toggle-text" id="theme-text">Light</span>
+</button>
+<main>
+    <header>
+        <a class="back" href="../../home.html#bookmarklets">&larr; Bookmarklets</a>
+        <h1 class="bench-title icon-title"><i class="fa-solid fa-bookmark" aria-hidden="true"></i>Salesforce Job Completed</h1>
+        <p>Run Set Status on an open Salesforce service appointment.</p>
+    </header>
+    <section class="install-card" aria-labelledby="install-heading">
+        <h2 id="install-heading">Install in Chrome</h2>
+        <p>Drag the button to your bookmarks bar. Then open a service appointment and click the saved bookmark.</p>
+        <a id="bookmark" class="action" draggable="true"><i class="fa-solid fa-bookmark" aria-hidden="true"></i> Job Completed</a>
+        <details>
+            <summary>Install by copying the bookmark URL</summary>
+            <p>Create a bookmark named <strong>Job Completed</strong> and paste the following into its URL field.</p>
+            <textarea id="url" readonly aria-label="Bookmark URL"></textarea>
+            <button id="copy" type="button" class="action secondary">Copy bookmark URL</button>
+            <span id="copied" role="status"></span>
+        </details>
+    </section>
+    <p class="workflow-note">If Salesforce requires Work Performed first, the bookmark checks “Performed on behalf of technician”, clears “External contractors only”, and selects “According to Task Description”. It verifies all three before clicking Next.</p>
+</main>
+<script src="../../assets/bench-theme.js"></script>
+<script src="../../assets/sidebar.js"></script>
 <script>
 async function completeAppointment(openOnly = false) {
   const page = location.pathname;
@@ -270,4 +286,5 @@ document.getElementById('copy').onclick = async () => {
   catch { field.focus(); field.select(); document.getElementById('copied').textContent = 'Press Ctrl+C to copy.'; }
 };
 </script>
+</body>
 </html>

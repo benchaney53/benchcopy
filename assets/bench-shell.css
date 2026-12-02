@@ -1,0 +1,94 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+    min-height: 100vh;
+    padding: 20px;
+    transition: background 0.3s ease;
+}
+
+body.light-mode {
+    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+}
+
+.theme-toggle {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: rgba(255, 255, 255, 0.2);
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-radius: 50px;
+    padding: 10px 20px;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: all 0.3s ease;
+    z-index: 1000;
+}
+
+.theme-toggle:hover {
+    background: rgba(255, 255, 255, 0.3);
+    transform: scale(1.05);
+}
+
+body.light-mode .theme-toggle {
+    background: rgba(0, 0, 0, 0.1);
+    border: 2px solid rgba(0, 0, 0, 0.2);
+}
+
+body.light-mode .theme-toggle:hover {
+    background: rgba(0, 0, 0, 0.15);
+}
+
+.theme-toggle-icon {
+    font-size: 20px;
+    color: white;
+}
+
+body.light-mode .theme-toggle-icon {
+    color: #2c3e50;
+}
+
+.theme-toggle-text {
+    color: white;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+body.light-mode .theme-toggle-text {
+    color: #2c3e50;
+}
+
+.bench-title {
+    color: #f0f0f0;
+    font-size: 3em;
+    line-height: 1.15;
+    font-weight: 700;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+}
+
+body.light-mode .bench-title {
+    color: #2c3e50;
+}
+
+.icon-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .35em;
+}
+
+.icon-title i {
+    font-size: .82em;
+}
+
+@media (max-width: 768px) {
+    .bench-title { font-size: 2em; }
+}

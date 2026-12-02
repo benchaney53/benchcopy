@@ -9,7 +9,7 @@
     function getBasePath() {
         const path = window.location.pathname;
         // Check if we're in a tool subdirectory (tools/*/*.html)
-        if (path.includes('/tools/') && path.split('/').length > 3) {
+        if ((path.includes('/tools/') || path.includes('/bookmarklets/')) && path.split('/').length > 3) {
             return '../../';
         }
         // Otherwise assume we're at root
