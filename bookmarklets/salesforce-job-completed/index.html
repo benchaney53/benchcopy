@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Salesforce · Job Completed bookmarklet</title>
+<style>
+  body{font:17px/1.55 system-ui,sans-serif;color:#182638;background:#f5f7fa;max-width:39rem;margin:10vh auto;padding:0 1.5rem}
+  h1{font-size:2rem;line-height:1.2} a,button{display:inline-block;padding:.65rem 1rem;border-radius:.4rem;font:inherit}
+  a{color:white;background:#145b88;text-decoration:none;font-weight:600} button{color:#173752;background:white;border:1px solid #9fadb9;cursor:pointer}
+  textarea{display:block;width:100%;height:4rem;box-sizing:border-box}
+</style>
+<a href="../../home.html#bookmarklets" style="background:transparent;color:#145b88;padding:0">&larr; Bookmarklets</a>
+<h1>Complete a service appointment</h1>
+<p>Drag <strong>Job Completed</strong> to your Chrome bookmarks bar. Open a Salesforce service appointment and click the bookmark to run Set Status on that appointment.</p>
+<a id="bookmark" draggable="true">Job Completed</a>
+<details><summary>Install by copying the bookmark URL</summary>
+<p>Create a bookmark named <strong>Job Completed</strong> and paste the following into its URL field.</p>
+<textarea id="url" readonly aria-label="Bookmark URL"></textarea>
+<button id="copy">Copy bookmark URL</button> <span id="copied" role="status"></span></details>
+<p>If Salesforce requires Work Performed first, the bookmark checks “Performed on behalf of technician”, clears “External contractors only”, and selects “According to Task Description”. It verifies all three before clicking Next.</p>
+<script>
+async function completeAppointment(openOnly = false) {
+  const page = location.pathname;
+  if (location.protocol !== 'https:' || !/\.(lightning\.force|salesforce)\.com$/i.test(location.hostname) ||
+      !/^\/lightning\/r\/(?:ServiceAppointment\/)?08p[A-Za-z0-9]{12}(?:[A-Za-z0-9]{3})?\/view\/?$/i.test(page)) {
+    alert('Open a Salesforce service appointment, then click Job Completed.');
+    return;
+  }
+  const key = Symbol.for('salesforce.jobCompleted.bookmark.running');
+  if (window[key]) return;
+  window[key] = true;
+  const norm = value => (value || '').trim().replace(/\s+/g, ' ');
+  const visible = el => el?.isConnected && el.getClientRects().length > 0 &&
+    getComputedStyle(el).visibility === 'visible' && !el.closest('[hidden],[inert],[aria-hidden="true"]');
+  const all = (root, selector) => [...root.querySelectorAll(selector)];
+  // Lightning can hide component-owned children from the page's selector APIs.
+  // A DOM walker also reaches the rendered elements inside synthetic shadow trees.
+  const rendered = (root, selector) => {
+    const matches = [];
+    const seen = new Set();
+    const visit = tree => {
+      const walker = document.createTreeWalker(tree, NodeFilter.SHOW_ELEMENT);
+      for (let el = walker.nextNode(); el; el = walker.nextNode()) {
+        if (seen.has(el)) continue;
+        seen.add(el);
+        if (el.matches(selector)) matches.push(el);
+        if (el.shadowRoot) visit(el.shadowRoot);
+      }
+    };
+    if (root.shadowRoot) visit(root.shadowRoot);
+    visit(root);
+    return matches;
+  };
+  const headings = () => all(document, 'h1,.slds-page-header__title').filter(visible)
+    .flatMap(el => el.textContent.match(/\bSA-\d+\b/gi) || []).map(s => s.toUpperCase());
+  const labels = [...new Set(headings())];
+  const sa = (labels.length ? labels : [...new Set(document.title.toUpperCase().match(/\bSA-\d+\b/g) || [])]);
+  const same = () => {
+    if (location.pathname !== page || sa.length !== 1 || headings().some(name => name !== sa[0])) {
+      throw Error('The active appointment changed or could not be identified.');
+    }
+  };
+  const wait = async (read, message, ms = 15000) => {
+    const until = Date.now() + ms;
+    do {
+      same();
+      const result = read();
+      if (result) return result;
+      await new Promise(resolve => setTimeout(resolve, 200));
+    } while (Date.now() < until);
+    throw Error(typeof message === 'function' ? message() : message);
+  };
+  const enabled = el => visible(el) && !el.matches(':disabled,[aria-disabled="true"]');
+  const buttons = root => rendered(root,'button,[role="button"]').filter(enabled);
+  const label = el => norm(el.getAttribute('aria-label') || el.title || el.textContent);
+  const modalSelector = '.runtime_platform_actionsQuickActionWrapper,[role="dialog"],.slds-modal';
+  const dialogs = () => rendered(document,modalSelector).filter(visible);
+  const radio = (modal,value) => rendered(modal,'input[type="radio"][value="'+value+'"]')[0];
+  const optionsModal = () => dialogs().reverse().find(m => radio(m,'Job_Completed') || radio(m,'Work_Performed'));
+  const action = () => {
+    const hits = rendered(document,'button,[role="button"]').filter(enabled).filter(el =>
+      el.getAttribute('name') === 'ServiceAppointment.LDN_Set_Status' ||
+      /^set\s*status$/i.test(label(el)) ||
+      /^set\s*status$/i.test(label(el.querySelector('svg[aria-label],svg title') || el)) ||
+      !!el.closest('[data-target-selection-name*="Set_Status"],[apiname*="Set_Status"]') ||
+      ['label','alternative-text','title'].some(attr =>
+        /^set\s*status$/i.test(norm(el.getRootNode().host?.getAttribute(attr)))));
+    if (hits.length > 1) throw Error('More than one Set Status action is visible.');
+    if (hits.length) return hits[0];
+  };
+  const status = () => {
+    const values = new Set();
+    const add = el => { if (visible(el) && !el.closest('table,[role="grid"],[role="dialog"]') && norm(el.textContent)) values.add(norm(el.textContent)); };
+    for (const field of rendered(document,'[data-target-selection-name="sfdc:RecordField.ServiceAppointment.Status"],records-record-layout-item[field-label="Status"]')) {
+      for (const value of rendered(field,'lightning-formatted-text,.test-id__field-value,[slot="outputField"],.slds-form-element__static')) {
+        if (visible(value) && norm(value.textContent)) { add(value); break; }
+      }
+    }
+    for (const field of all(document,'.highlightsPanel dt,records-highlights-details dt,.test-id__field-label')) {
+      if (visible(field) && /^status$/i.test(norm(field.textContent))) add(field.tagName === 'DT' ? field.nextElementSibling :
+        field.parentElement.closest('records-record-layout-item,.slds-form-element,.slds-form__item')?.querySelector('.test-id__field-value,[slot="outputField"],.slds-form-element__static'));
+    }
+    return values.size === 1 ? [...values][0] : '';
+  };
+  const taskDescription = 'According_to_Task_Description';
+  const boxSettings = [
+    ['Performed_on_behalf_of_technician', true],
+    ['External_contractors_only', false]
+  ];
+  const uniqueVisible = controls => {
+    const active = controls.filter(visible);
+    return active.length === 1 ? active[0] : null;
+  };
+  const workSettings = modal => {
+    const boxes = boxSettings.map(([value]) =>
+      uniqueVisible(rendered(modal, 'input[type="checkbox"][value="'+value+'"]')));
+    const select = uniqueVisible(rendered(modal,'select').filter(el =>
+      Array.from(el.options).some(option => option.value === taskDescription)));
+    return {boxes, select};
+  };
+  const workIssues = ({boxes, select}) => {
+    const issues = [];
+    boxSettings.forEach(([value, expected], index) => {
+      const box = boxes[index];
+      if (!box || box.indeterminate || box.checked !== expected) {
+        issues.push(value.replaceAll('_',' ')+' must be '+(expected ? 'checked' : 'unchecked'));
+      }
+    });
+    if (!select || select.selectedOptions.length !== 1 || select.value !== taskDescription) {
+      issues.push('According to Task Description must be selected');
+    }
+    return issues;
+  };
+  const next = async (modal, verifyWork = false) => {
+    let issues = [];
+    let stable = 0;
+    await wait(() => {
+      if (!visible(modal)) throw Error('The Set Status screen changed before Next.');
+      const button = buttons(modal).find(b => /^(next|finish)$/i.test(label(b)));
+      if (verifyWork) {
+        const settings = workSettings(modal);
+        issues = workIssues(settings);
+        const work = radio(modal,'Work_Performed');
+        if (!work?.checked) throw Error('Work Performed is no longer selected.');
+        if (issues.length) {
+          stable = 0;
+          for (const [i, box] of settings.boxes.entries()) {
+            if (box && enabled(box) && (box.checked !== boxSettings[i][1] || box.indeterminate)) {
+              box.click();
+              return false;
+            }
+          }
+          const select = settings.select;
+          if (select && enabled(select) && select.value !== taskDescription) {
+            select.value = taskDescription;
+            select.dispatchEvent(new Event('change',{bubbles:true,composed:true}));
+          }
+          return false;
+        }
+        if (++stable < 2) return false;
+      }
+      if (!button) return false;
+      same();
+      button.click();
+      return true;
+    }, () => issues.length ? 'Stopped before Next. '+issues.join('. ')+'.' : 'Next or Finish was unavailable.');
+  };
+  const confirmationText = modal => {
+    const words = [];
+    const visit = node => {
+      if (node.nodeType === Node.TEXT_NODE) { words.push(node.textContent); return; }
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      const style = getComputedStyle(node);
+      if (node.hidden || node.getAttribute('aria-hidden') === 'true' || style.display === 'none' || style.visibility === 'hidden') return;
+      const assigned = node.localName === 'slot' ? node.assignedNodes({flatten:true}) : [];
+      const children = assigned.length ? assigned : (node.shadowRoot || node).childNodes;
+      for (const child of children) visit(child);
+    };
+    visit(modal);
+    return norm(words.join(' '));
+  };
+  const confirmWork = async (allowClosed) => {
+    let closedAt = 0;
+    await wait(() => {
+      const open = dialogs();
+      if (!open.length && allowClosed) {
+        if (!closedAt) closedAt = Date.now();
+        return Date.now()-closedAt >= 1000;
+      }
+      closedAt = 0;
+      for (const modal of open.reverse()) {
+        const text = confirmationText(modal);
+        const record = text.match(/\bservice appointment\s+(SA-\d+)\s+will be updated to\s+work performed\b/i);
+        if (!record) continue;
+        if (record[1].toUpperCase() !== sa[0]) throw Error('The confirmation is for '+record[1]+'.');
+        if (/external contractors only/i.test(text)) throw Error('External contractors only is listed on the confirmation.');
+        if (!/work performed according to\s*:\s*task description\b/i.test(text) ||
+            !/reason for completion\s*:\s*performed on behalf of technician\b/i.test(text)) continue;
+        const nextButtons = buttons(modal).filter(b => /^next$/i.test(label(b)));
+        if (nextButtons.length !== 1) continue;
+        same();
+        nextButtons[0].click();
+        return true;
+      }
+      return false;
+    }, 'Could not match the Work Performed confirmation to this appointment and its required settings.');
+    await wait(() => !dialogs().length, 'The Work Performed confirmation is still open.',20000);
+  };
+  const saveErrors = modal => {
+    const toasts = rendered(document,'.slds-notify_toast.slds-theme_error,.forceToastMessage.slds-theme_error,[role="alert"].slds-theme_error');
+    const inline = visible(modal) ? rendered(modal,'.slds-has-error .slds-form-element__help,.slds-text-color_error,.pageError,.errorsList') : [];
+    return [...toasts,...inline].filter(visible).map(el => [el,norm(el.innerText || el.textContent)]).filter(([,message]) => message);
+  };
+  const finish = async (modal, previousErrors) => {
+    const until = Date.now()+20000;
+    let closedAt = 0;
+    while (location.pathname === page && Date.now() < until) {
+      const error = saveErrors(modal).find(([el,message]) => previousErrors.get(el) !== message);
+      if (error) throw Error(error[1]);
+      if (/^job completed$/i.test(status())) return;
+      if (!visible(modal)) {
+        if (!closedAt) closedAt = Date.now();
+        if (Date.now()-closedAt >= 3000) return;
+      } else {
+        closedAt = 0;
+      }
+      await new Promise(resolve => setTimeout(resolve,300));
+    }
+  };
+  let submitted = '';
+  try {
+    same();
+    if (/^job completed$/i.test(status())) return;
+    const resumeConfirmation = dialogs().length > 0;
+    if (resumeConfirmation) await confirmWork(false);
+    for (let step = resumeConfirmation ? 1 : 0; step < 2; step++) {
+      const start = await wait(() => action(), 'Set Status is unavailable on this appointment.');
+      same(); start.click();
+      if (openOnly === true) return;
+      const modal = await wait(() => {
+        const current = optionsModal();
+        return current && (!step || radio(current,'Job_Completed')) && current;
+      }, step ? 'Salesforce has not offered Job Completed.' : 'The Set Status choices did not appear.');
+      const work = radio(modal,'Work_Performed');
+      const choice = (!step && work && !/^work performed$/i.test(status()) ? work : radio(modal,'Job_Completed')) || work;
+      if (!choice || choice.disabled) throw Error('Salesforce has not offered Job Completed.');
+      if (!choice.checked) choice.click();
+      await wait(() => choice.checked, 'Salesforce did not select the requested status.');
+      const final = choice.value === 'Job_Completed';
+      const previousErrors = final ? new Map(saveErrors(modal)) : null;
+      await next(modal, !final);
+      submitted = final ? 'Job Completed' : 'Work Performed';
+      if (final) {
+        await finish(modal,previousErrors);
+        return;
+      }
+      await confirmWork(true);
+      await new Promise(resolve => setTimeout(resolve,2000));
+    }
+  } catch (error) {
+    alert((sa.length === 1 ? sa[0]+' — ' : '')+error.message+(submitted ? '\nLast submitted step: '+submitted+'.' : ''));
+  } finally { delete window[key]; }
+}
+const bookmarkURL = 'javascript:' + encodeURIComponent('void (' + completeAppointment.toString() + ')()');
+document.getElementById('bookmark').href = bookmarkURL;
+const field = document.getElementById('url');
+field.value = bookmarkURL;
+document.getElementById('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(bookmarkURL); document.getElementById('copied').textContent = 'Copied'; }
+  catch { field.focus(); field.select(); document.getElementById('copied').textContent = 'Press Ctrl+C to copy.'; }
+};
+</script>
+</html>

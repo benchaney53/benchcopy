@@ -137,6 +137,11 @@
             margin: 0 auto;
         }
         
+        #bookmarklets h2 {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
         .tools-grid {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
@@ -397,6 +402,17 @@
             <h2>No tools found</h2>
             <p>Add tools to the <code>/tools</code> directory to get started</p>
         </div>
+        <section id="bookmarklets" aria-labelledby="bookmarklets-heading">
+            <h2 id="bookmarklets-heading">Bookmarklets</h2>
+            <div class="tools-grid" data-count="1">
+                <a class="tool-card" href="bookmarklets/salesforce-job-completed/">
+                    <i class="fa-solid fa-bookmark tool-icon" aria-hidden="true"></i>
+                    <h3 class="tool-name">Salesforce Job Completed</h3>
+                    <p class="tool-description">Run Set Status on an open service appointment. The bookmark verifies the Work Performed settings before advancing to Job Completed.</p>
+                    <span>Install bookmarklet &rarr;</span>
+                </a>
+            </div>
+        </section>
     </div>
     
     <div class="footer">

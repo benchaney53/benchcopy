@@ -88,6 +88,10 @@
                 <div class="sidebar-submenu" id="tools-submenu">
                     ${toolsSubmenuHTML}
                 </div>
+                <a href="${basePath}home.html#bookmarklets" class="sidebar-link">
+                    <i class="fa-solid fa-bookmark sidebar-icon" aria-hidden="true"></i>
+                    Bookmarklets
+                </a>
             </nav>
         `;
         
