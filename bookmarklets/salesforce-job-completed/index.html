@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Salesforce Job Completed · Bench</title>
+<title>Close Service Appointment · Bench</title>
 <link rel="stylesheet" href="../../assets/bench-shell.css">
 <link rel="stylesheet" href="installer.css">
 </head>
@@ -15,16 +15,16 @@
 <main>
     <header>
         <a class="back" href="../../home.html#bookmarklets">&larr; Bookmarklets</a>
-        <h1 class="bench-title icon-title"><i class="fa-solid fa-bookmark" aria-hidden="true"></i>Salesforce Job Completed</h1>
+        <h1 class="bench-title icon-title"><i class="fa-solid fa-bookmark" aria-hidden="true"></i>Close Service Appointment</h1>
         <p>Run Set Status on an open Salesforce service appointment.</p>
     </header>
     <section class="install-card" aria-labelledby="install-heading">
         <h2 id="install-heading">Install in Chrome</h2>
         <p>Drag the button to your bookmarks bar. Then open a service appointment and click the saved bookmark.</p>
-        <a id="bookmark" class="action" draggable="true"><i class="fa-solid fa-bookmark" aria-hidden="true"></i> Job Completed</a>
+        <a id="bookmark" class="action" draggable="true" title="Close Service Appointment"><i class="fa-solid fa-bookmark" aria-hidden="true"></i> Close Service Appointment</a>
         <details>
             <summary>Install by copying the bookmark URL</summary>
-            <p>Create a bookmark named <strong>Job Completed</strong> and paste the following into its URL field.</p>
+            <p>Create a bookmark named <strong>Close Service Appointment</strong> and paste the following into its URL field.</p>
             <textarea id="url" readonly aria-label="Bookmark URL"></textarea>
             <button id="copy" type="button" class="action secondary">Copy bookmark URL</button>
             <span id="copied" role="status"></span>
@@ -39,7 +39,7 @@ async function completeAppointment(openOnly = false) {
   const page = location.pathname;
   if (location.protocol !== 'https:' || !/\.(lightning\.force|salesforce)\.com$/i.test(location.hostname) ||
       !/^\/lightning\/r\/(?:ServiceAppointment\/)?08p[A-Za-z0-9]{12}(?:[A-Za-z0-9]{3})?\/view\/?$/i.test(page)) {
-    alert('Open a Salesforce service appointment, then click Job Completed.');
+    alert('Open a Salesforce service appointment, then click Close Service Appointment.');
     return;
   }
   const key = Symbol.for('salesforce.jobCompleted.bookmark.running');
