@@ -68,9 +68,13 @@
             margin: 0 auto;
         }
         
-        #bookmarklets h2 {
-            text-align: center;
+        #bookmarklets .header {
+            padding: 0;
             margin-bottom: 20px;
+        }
+
+        #bookmarklets-heading {
+            margin-bottom: 10px;
         }
 
         .tools-grid {
@@ -330,7 +334,10 @@
             <p>Add tools to the <code>/tools</code> directory to get started</p>
         </div>
         <section id="bookmarklets" aria-labelledby="bookmarklets-heading">
-            <h2 id="bookmarklets-heading" class="bench-title icon-title"><i class="fa-solid fa-bookmark" aria-hidden="true"></i>Bookmarklets</h2>
+            <header class="header">
+                <h2 id="bookmarklets-heading" class="bench-title icon-title"><i class="fa-solid fa-bookmark" aria-hidden="true"></i>Bookmarklets</h2>
+                <p>Tools that run from your bookmark bar</p>
+            </header>
             <div class="tools-grid" data-count="2">
                 <a class="tool-card" href="bookmarklets/salesforce-job-completed/">
                     <i class="fa-solid fa-bookmark tool-icon" aria-hidden="true"></i>
