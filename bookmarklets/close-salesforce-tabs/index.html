@@ -54,36 +54,74 @@ async function closeSalesforceTabs() {
   if (window[running]) return;
   window[running] = true;
   const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+  function ancestor(el, selector) {
+    while (el) {
+      const match = el.closest(selector);
+      if (match) return match;
+      el = el.getRootNode().host;
+    }
+  }
   const visible = el => el.isConnected && el.getClientRects().length > 0 &&
-    getComputedStyle(el).visibility === 'visible' && !el.closest('[aria-hidden="true"],[inert],[hidden]');
-  const bars = 'ul.tabBarItems, .tabBar[role="tablist"], [role="tablist"][aria-label^="Workspace tabs" i], [role="tablist"][aria-label^="Subtabs" i]';
-  function nextCloseButton() {
-    for (const bar of document.querySelectorAll(bars)) {
-      for (const el of bar.querySelectorAll('button, a[role="button"], a[title], a[aria-label]')) {
-        if (!visible(el) || el.matches(':disabled,[aria-disabled="true"]') || el.closest('[role="tabpanel"]')?.contains(bar) === false) continue;
-        const names = [el.title, el.getAttribute('aria-label')];
-        if (names.some(name => /^close(?:\s|$)/i.test((name || '').trim()))) return el;
+    getComputedStyle(el).visibility === 'visible' && !ancestor(el,'[aria-hidden="true"],[inert],[hidden]');
+  const tabItems = '.oneConsoleTabItem,.oneConsoleTabItemSubtab,.oneAppNavBarItemRoot,.workspaceTab,.tabItem,.slds-tabs_default__item,.slds-tabs_scoped__item,[role="tab"]';
+  const bars = '.oneConsoleTabBar,.tabBar,.tabBarItems,[role="tablist"]';
+  function scan() {
+    const roots = [document], buttons = [];
+    for (const root of roots) {
+      for (const el of root.querySelectorAll('*')) {
+        if (el.shadowRoot) roots.push(el.shadowRoot);
+        if (el.matches('[role="dialog"],[role="alertdialog"],.slds-modal,.forceModal') && visible(el)) return {dialog:true};
+        if (!el.matches('button,a,[role="button"]') || !visible(el) || el.matches(':disabled,[aria-disabled="true"]')) continue;
+        const iconHost = ancestor(el, 'lightning-button-icon');
+        const names = [el.title, el.getAttribute('aria-label'), el.textContent, iconHost?.title,
+          iconHost?.getAttribute('alternative-text'), el.querySelector('[title]')?.getAttribute('title')].map(n => (n || '').trim());
+        if (!names.some(n => /^close(?:\s|$)/i.test(n))) continue;
+        const row = ancestor(el, tabItems + ',li,[role="presentation"]');
+        const bar = ancestor(el, bars);
+        const tab = row?.matches('[role="tab"]') ? row : row?.querySelector('[role="tab"],a[aria-controls]');
+        const item = ancestor(el, tabItems);
+        // A record action such as "Close Case" can sit inside an outer tab panel.
+        const panel = ancestor(el,'[role="tabpanel"]');
+        const localTab = [item,tab,bar].some(node => node && ancestor(node,'[role="tabpanel"]') === panel);
+        const explicit = names.some(n => /^close (?:this )?(?:workspace )?(?:sub)?tab\b/i.test(n));
+        const navIcon = el.matches('button.slds-button_icon.slds-button_icon-x-small.slds-button_icon-container') &&
+          ancestor(el, 'nav,[role="navigation"],.slds-context-bar');
+        if (!localTab && !explicit && !(navIcon && !panel)) continue;
+        if (ancestor(el,'[role="menu"],[role="menuitem"],.forceHoverPanel,[role="alert"],.slds-notify')) continue;
+        const tabName = (tab?.getAttribute('title') || tab?.textContent || '').trim();
+        const closeIcon = el.matches('.close,.closeTab,.slds-button_icon-container') || el.querySelector('.slds-assistive-text');
+        if (!names.some(n => /^close(?:\s+(?:this\s+)?(?:workspace\s+)?(?:sub)?tab\b.*)?$/i.test(n) ||
+            (tabName && n.toLowerCase() === ('close ' + tabName).toLowerCase()) ||
+            (closeIcon && /^close\s/i.test(n) && (item || tab)))) continue;
+        buttons.push({el, key:tab?.getAttribute('data-tabid') || tab?.getAttribute('href') || tabName ||
+          (row?.textContent || names.find(Boolean)).trim()});
       }
     }
+    return {buttons};
   }
 
   let count = 0;
   try {
+    let state = scan();
     while (true) {
-      if (Array.from(document.querySelectorAll('[role="dialog"],[role="alertdialog"],.slds-modal')).some(visible)) {
+      if (state.dialog) {
         notify('Resolve the open dialog, then run the bookmarklet again.');
         return;
       }
-      const button = nextCloseButton();
+      const button = state.buttons[0];
       if (!button) {
-        notify(count ? 'Done! '+count+' tab'+(count === 1 ? '' : 's')+' closed.' : 'No closable workspace tabs found.');
+        notify(count ? 'Done! '+count+' tab'+(count === 1 ? '' : 's')+' closed.' : 'This Lightning page has no visible tab close buttons.');
         return;
       }
-      const item = button.closest('li, .tabItem') || button;
-      button.click();
+      const before = state.buttons.filter(b => b.key === button.key).length;
+      button.el.click();
       const until = Date.now()+4000;
-      do { await pause(400); } while (visible(item) && Date.now() < until);
-      if (visible(item)) {
+      do {
+        await pause(250);
+        state = scan();
+      } while (!state.dialog && state.buttons.filter(b => b.key === button.key).length >= before && Date.now() < until);
+      if (state.dialog) continue;
+      if (state.buttons.filter(b => b.key === button.key).length >= before) {
         notify('Salesforce kept this tab open. Check it before continuing.');
         return;
       }
